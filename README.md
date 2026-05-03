@@ -12,6 +12,38 @@ The default Start action launches the lower VRAM `openbmb/VoxCPM-0.5B` model. Th
 
 The first generation may take longer because model files are downloaded into the local `cache` folder.
 
+## Language
+
+VoxCPM does not expose a separate language selector in the upstream UI. Language is inferred from the target text and the optional control instruction.
+
+Examples:
+
+- Spanish: write the target text in Spanish and use a Spanish instruction such as `voz femenina joven, tono calmado, acento neutro`.
+- English: write the target text in English and use an English instruction such as `warm young woman, calm pacing`.
+- Dialects: write dialect-specific words directly in the target text and describe the dialect in the control instruction.
+
+For reference-audio cloning, the `Ultimate Cloning Mode` transcript field is also automatic: SenseVoice detects the reference language.
+
+## Hugging Face Downloads
+
+If Hugging Face prints `You are sending unauthenticated requests to the HF Hub`, click **Hugging Face Token** in the sidebar and enter a token from:
+
+```text
+https://huggingface.co/settings/tokens
+```
+
+The token is saved to this launcher's `ENVIRONMENT` file as `HF_TOKEN`.
+
+On Windows, Hugging Face can fail with `WinError 1314` when it tries to create symlinks in a shared cache. This launcher sets the following environment variables for install/start/API scripts:
+
+```text
+HF_HUB_DISABLE_SYMLINKS=1
+HF_HOME=../cache/HF_HOME
+HF_HUB_CACHE=../cache/HF_HOME/hub
+```
+
+That keeps VoxCPM model downloads inside this launcher and avoids the Windows symlink privilege requirement.
+
 ## Models
 
 The launcher includes two selectable profiles:

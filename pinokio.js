@@ -11,6 +11,7 @@ module.exports = {
       start_v2: info.running("start_v2.js"),
       api: info.running("api.js"),
       api_v2: info.running("api_v2.js"),
+      hf_token: info.running("hf_token.js"),
       update: info.running("update.js"),
       reset: info.running("reset.js")
     }
@@ -57,6 +58,13 @@ module.exports = {
           text: "Updating",
           href: "update.js",
         }]
+      } else if (running.hf_token) {
+        return [{
+          default: true,
+          icon: "fa-solid fa-key",
+          text: "Configuring Hugging Face Token",
+          href: "hf_token.js",
+        }]
       } else if (running.reset) {
         return [{
           default: true,
@@ -83,6 +91,10 @@ module.exports = {
           text: "<div><strong>Start API VoxCPM2</strong><div>Higher quality, more VRAM</div></div>",
           href: "api_v2.js",
         }, {
+          icon: "fa-solid fa-key",
+          text: "<div><strong>Hugging Face Token</strong><div>Recommended for model downloads</div></div>",
+          href: "hf_token.js",
+        }, {
           icon: "fa-solid fa-rotate",
           text: "Update",
           href: "update.js",
@@ -103,6 +115,10 @@ module.exports = {
         icon: "fa-solid fa-plug",
         text: "Install",
         href: "install.js",
+      }, {
+        icon: "fa-solid fa-key",
+        text: "Hugging Face Token",
+        href: "hf_token.js",
       }]
     }
   }

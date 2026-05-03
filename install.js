@@ -28,6 +28,14 @@ module.exports = {
         venv: "env",
         path: "app",
         cache: "../cache",
+        env: {
+          HF_HUB_DISABLE_SYMLINKS: "1",
+          HF_HOME: "../cache/HF_HOME",
+          HF_HUB_CACHE: "../cache/HF_HOME/hub",
+          HUGGINGFACE_HUB_CACHE: "../cache/HF_HOME/hub",
+          TRANSFORMERS_CACHE: "../cache/HF_HOME/transformers",
+          MODELSCOPE_CACHE: "../cache/modelscope"
+        },
         message: [
           "uv pip install -e .",
           "uv pip install hf-transfer fastapi uvicorn pydantic soundfile"
