@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" role="img" aria-label="VoxCPM">
+  <rect width="256" height="256" rx="48" fill="#111827"/>
+  <path d="M58 139c13-42 27-63 42-63 14 0 24 18 29 53 5-18 11-31 18-40 8-10 17-15 27-15 16 0 25 16 28 49" fill="none" stroke="#38bdf8" stroke-width="18" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M54 169h148" stroke="#f9fafb" stroke-width="18" stroke-linecap="round"/>
+  <circle cx="80" cy="111" r="10" fill="#f9fafb"/>
+  <circle cx="178" cy="111" r="10" fill="#f9fafb"/>
+</svg>

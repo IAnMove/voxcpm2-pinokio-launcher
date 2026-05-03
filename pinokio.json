@@ -1,0 +1,5 @@
+{
+  "title": "VoxCPM",
+  "description": "Tokenizer-free multilingual TTS and voice cloning with low-VRAM and VoxCPM2 Web UI/API launch modes.",
+  "icon": "icon.svg"
+}
