@@ -1,26 +1,28 @@
 module.exports = {
   version: "7.0",
   title: "VoxCPM",
-  description: "Tokenizer-free multilingual text-to-speech and voice cloning with low-VRAM and VoxCPM2 Web UI/API launch modes.",
+  description: "Tokenizer-free multilingual text-to-speech and voice cloning with combined Web UI/API launch modes.",
   icon: "icon.svg",
   menu: async (kernel, info) => {
     let installed = info.exists("app/env")
     let running = {
       install: info.running("install.js"),
       start: info.running("start.js"),
-      start_v2: info.running("start_v2.js"),
-      api: info.running("api.js"),
-      api_v2: info.running("api_v2.js"),
+      legacy_start_v2: info.running("start_v2.js"),
       hf_token: info.running("hf_token.js"),
       update: info.running("update.js"),
       reset: info.running("reset.js")
     }
-    const runningItems = [
-      { key: "start", href: "start.js", label: "Web UI Low VRAM", open: "Open Web UI" },
-      { key: "start_v2", href: "start_v2.js", label: "Web UI VoxCPM2", open: "Open Web UI VoxCPM2" },
-      { key: "api", href: "api.js", label: "API Low VRAM", open: "Open API Docs" },
-      { key: "api_v2", href: "api_v2.js", label: "API VoxCPM2", open: "Open API Docs VoxCPM2" }
-    ]
+    const modelOptions = {
+      low: {
+        model_id: "openbmb/VoxCPM-0.5B",
+        model_label: "Low VRAM"
+      },
+      v2: {
+        model_id: "openbmb/VoxCPM2",
+        model_label: "VoxCPM2"
+      }
+    }
     if (running.install) {
       return [{
         default: true,
@@ -29,28 +31,41 @@ module.exports = {
         href: "install.js",
       }]
     } else if (installed) {
-      const active = runningItems.find((item) => running[item.key])
-      if (active) {
-        let local = info.local(active.href)
+      if (running.start || running.legacy_start_v2) {
+        let local = info.local("start.js")
+        const runningLabel = local && local.model_label ? `Web UI + API ${local.model_label}` : "Web UI + API"
+        const menu = []
         if (local && local.url) {
-          return [{
+          menu.push({
             default: true,
             icon: "fa-solid fa-rocket",
-            text: active.open,
-            href: active.key.startsWith("api") ? `${local.url}/docs` : local.url,
+            text: "Open Web UI",
+            href: local.url,
+          }, {
+            icon: "fa-solid fa-code",
+            text: "Open API Docs",
+            href: `${local.url}/docs`,
           }, {
             icon: "fa-solid fa-terminal",
-            text: active.label,
-            href: active.href,
-          }]
+            text: runningLabel,
+            href: "start.js",
+          })
         } else {
-          return [{
+          menu.push({
             default: true,
             icon: "fa-solid fa-terminal",
-            text: active.label,
-            href: active.href,
-          }]
+            text: running.start ? runningLabel : "Legacy VoxCPM2 process",
+            href: running.start ? "start.js" : "start_v2.js",
+          })
         }
+        if (running.start && running.legacy_start_v2) {
+          menu.push({
+            icon: "fa-solid fa-triangle-exclamation",
+            text: "<div><strong>Legacy VoxCPM2 process</strong><div>Stop this old start_v2.js session too</div></div>",
+            href: "start_v2.js",
+          })
+        }
+        return menu
       } else if (running.update) {
         return [{
           default: true,
@@ -76,20 +91,14 @@ module.exports = {
         return [{
           default: true,
           icon: "fa-solid fa-power-off",
-          text: "<div><strong>Start Web UI</strong><div>Low VRAM: VoxCPM-0.5B</div></div>",
+          text: "<div><strong>Start Web UI + API</strong><div>Low VRAM: VoxCPM-0.5B</div></div>",
           href: "start.js",
+          params: modelOptions.low,
         }, {
           icon: "fa-solid fa-gauge-high",
-          text: "<div><strong>Start Web UI VoxCPM2</strong><div>Higher quality, more VRAM</div></div>",
-          href: "start_v2.js",
-        }, {
-          icon: "fa-solid fa-code",
-          text: "<div><strong>Start API</strong><div>Low VRAM: VoxCPM-0.5B</div></div>",
-          href: "api.js",
-        }, {
-          icon: "fa-solid fa-code",
-          text: "<div><strong>Start API VoxCPM2</strong><div>Higher quality, more VRAM</div></div>",
-          href: "api_v2.js",
+          text: "<div><strong>Start Web UI + API</strong><div>VoxCPM2: higher quality, more VRAM</div></div>",
+          href: "start.js",
+          params: modelOptions.v2,
         }, {
           icon: "fa-solid fa-key",
           text: "<div><strong>Hugging Face Token</strong><div>Recommended for model downloads</div></div>",

@@ -2,15 +2,27 @@
 
 This launcher installs and starts [OpenBMB VoxCPM](https://github.com/OpenBMB/VoxCPM), a tokenizer-free multilingual text-to-speech system with voice design and voice cloning support.
 
-The default Start action launches the lower VRAM `openbmb/VoxCPM-0.5B` model. The upstream README lists VoxCPM-0.5B at about 5 GB VRAM and VoxCPM2 at about 8 GB VRAM, so this launcher favors the smaller model for constrained GPUs.
+The default Start action launches the lower VRAM `openbmb/VoxCPM-0.5B` model. The upstream README lists VoxCPM-0.5B at about 5 GB VRAM and VoxCPM2 at about 8 GB VRAM, so this launcher favors the smaller model for constrained GPUs. Both model choices use the same `start.js` process, so Pinokio only has one normal Web UI/API server to stop.
 
 ## Use
 
 1. Click **Install**.
-2. Click **Start Web UI** for the low-VRAM model, or **Start Web UI VoxCPM2** for the larger model.
+2. Click **Start Web UI + API** for the low-VRAM model, or the VoxCPM2 start option for the larger model.
 3. Open the **Open Web UI** tab when it appears.
 
 The first generation may take longer because model files are downloaded into the local `cache` folder.
+On restart, the launcher checks the local Hugging Face cache first and only downloads missing or incomplete model files.
+
+## Web UI Memory
+
+The Web UI includes a **Remember prompts and saved voices** checkbox.
+
+- Prompt history remembers recent `Control Instruction` / voice prompts and `Target Text` values after generation.
+- Selecting a history item fills the matching input. Voice/control history fills `Control Instruction`, or `Prompt Text` when cloning transcript mode is enabled.
+- History is kept newest first and deduplicated automatically.
+- Use **Prompt history** -> **Edit prompt history** to edit or delete saved prompts, then click **Save history edits**.
+- Saved voices copies the current reference audio into `data/voices` with the name you enter, so it can be selected again after restarting the app.
+- All UI memory is stored locally in `data/ui_state.json` and `data/voices`, and is ignored by git.
 
 ## Language
 
@@ -34,7 +46,7 @@ https://huggingface.co/settings/tokens
 
 The token is saved to this launcher's `ENVIRONMENT` file as `HF_TOKEN`.
 
-On Windows, Hugging Face can fail with `WinError 1314` when it tries to create symlinks in a shared cache. This launcher sets the following environment variables for install/start/API scripts:
+On Windows, Hugging Face can fail with `WinError 1314` when it tries to create symlinks in a shared cache. This launcher sets the following environment variables for install/start scripts:
 
 ```text
 HF_HUB_DISABLE_SYMLINKS=1
@@ -46,21 +58,94 @@ That keeps VoxCPM model downloads inside this launcher and avoids the Windows sy
 
 ## Models
 
-The launcher includes two selectable profiles:
+The launcher includes two selectable profiles. Both profiles launch through `start.js`; the menu passes the selected model as a parameter.
 
-- **Low VRAM:** `openbmb/VoxCPM-0.5B`, used by **Start Web UI** and **Start API**.
-- **VoxCPM2:** `openbmb/VoxCPM2`, used by **Start Web UI VoxCPM2** and **Start API VoxCPM2**.
+- **Low VRAM:** `openbmb/VoxCPM-0.5B`, used by **Start Web UI + API**.
+- **VoxCPM2:** `openbmb/VoxCPM2`, used by the VoxCPM2 start option.
 
 ## API
 
-There are two API options:
+The Web UI and HTTP API run together on the same port.
 
-- **Dedicated HTTP API:** click **Start API** or **Start API VoxCPM2**. This returns WAV audio directly and exposes OpenAPI docs at `/docs`.
-- **Gradio API:** click one of the Web UI launchers. The Gradio API is available as `/generate`.
+- **HTTP API:** click either Web UI + API model option. The same server returns WAV audio directly and exposes OpenAPI docs at `/docs`.
+- **Gradio API:** the same Web UI server also exposes Gradio's `/generate` endpoint.
+- **Web UI API helper:** open the **API curl** panel in the Web UI. It generates ready-to-run one-line `curl` and PowerShell commands from the current UI fields, with copy buttons next to each command. If the low-VRAM model is active, reference-audio fields are omitted because cloning requires VoxCPM2.
 
-### Dedicated HTTP API
+### How The API Works
 
-Replace `PORT` with the port shown by **Start API**.
+1. Start one Web UI + API model option in Pinokio.
+2. Copy the port from the Web UI URL. For example, if Pinokio opens `http://127.0.0.1:42030`, then `PORT` is `42030`.
+3. Optional health check: open `http://127.0.0.1:PORT/health`. It returns JSON with `status`, `model_id`, and `supports_reference_audio`.
+4. Optional interactive docs: open `http://127.0.0.1:PORT/docs`.
+5. Send `POST /v1/audio/speech` with JSON. The response body is a WAV file.
+
+Minimal Python test:
+
+```python
+from pathlib import Path
+
+import requests
+
+
+BASE_URL = "http://127.0.0.1:PORT"  # Replace PORT with the Pinokio Web UI port.
+
+health = requests.get(f"{BASE_URL}/health", timeout=10)
+health.raise_for_status()
+print("API health:", health.json())
+
+payload = {
+    "text": "Hola, esta voz se ha generado desde la API local de VoxCPM.",
+    "control_instruction": "voz femenina joven, cálida, natural, ritmo tranquilo",
+    "cfg_value": 2.0,
+    "normalize": False,
+    "denoise": False,
+    "inference_timesteps": 10,
+}
+
+response = requests.post(
+    f"{BASE_URL}/v1/audio/speech",
+    json=payload,
+    timeout=300,
+)
+response.raise_for_status()
+
+output_path = Path("voxcpm_api_test.wav")
+output_path.write_bytes(response.content)
+print(f"Saved {output_path.resolve()}")
+```
+
+Voice cloning test with a local reference WAV. This requires the VoxCPM2 start option; the low-VRAM model does not support `reference_wav_path`.
+
+```python
+from pathlib import Path
+
+import requests
+
+
+BASE_URL = "http://127.0.0.1:PORT"
+
+payload = {
+    "text": "Este texto debería sonar parecido a la voz de referencia.",
+    "reference_wav_path": "C:/path/to/reference.wav",
+    "prompt_text": "Transcript exacto o aproximado del audio de referencia.",
+    "control_instruction": "mantener una voz natural y clara",
+    "inference_timesteps": 10,
+}
+
+response = requests.post(
+    f"{BASE_URL}/v1/audio/speech",
+    json=payload,
+    timeout=300,
+)
+response.raise_for_status()
+Path("voxcpm_clone_test.wav").write_bytes(response.content)
+```
+
+If you want to send audio bytes instead of a local path, use `reference_audio_base64` in the JSON payload.
+
+### HTTP API
+
+Replace `PORT` with the port shown by **Start Web UI + API**.
 
 #### Text to speech
 
@@ -84,7 +169,7 @@ curl -X POST "http://127.0.0.1:PORT/v1/voices/design" \
 
 #### Voice cloning
 
-Use `reference_wav_path` for a local file path available to the API process, or send `reference_audio_base64`.
+Use `reference_wav_path` for a local file path available to the API process, or send `reference_audio_base64`. Voice cloning requires the VoxCPM2 start option; `openbmb/VoxCPM-0.5B` supports voice design via `control_instruction`, not reference-audio cloning.
 
 ```bash
 curl -X POST "http://127.0.0.1:PORT/v1/audio/speech" \

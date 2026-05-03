@@ -20,7 +20,7 @@ module.exports = {
           CUDA_VISIBLE_DEVICES: "0"
         },
         message: [
-          "python ../launch.py --model-id openbmb/VoxCPM-0.5B --port {{port}}"
+          "python ../launch.py --model-id {{args.model_id || 'openbmb/VoxCPM-0.5B'}} --port {{port}}"
         ],
         on: [{
           event: "/(http:\\/\\/[0-9.:]+)/",
@@ -31,7 +31,9 @@ module.exports = {
     {
       method: "local.set",
       params: {
-        url: "{{input.event[1]}}"
+        url: "{{input.event[1]}}",
+        model_id: "{{args.model_id || 'openbmb/VoxCPM-0.5B'}}",
+        model_label: "{{args.model_label || 'Low VRAM'}}"
       }
     }
   ]
