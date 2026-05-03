@@ -4,6 +4,36 @@ This launcher installs and starts [OpenBMB VoxCPM](https://github.com/OpenBMB/Vo
 
 The default Start action launches the lower VRAM `openbmb/VoxCPM-0.5B` model. The upstream README lists VoxCPM-0.5B at about 5 GB VRAM and VoxCPM2 at about 8 GB VRAM, so this launcher favors the smaller model for constrained GPUs. Both model choices use the same `start.js` process, so Pinokio only has one normal Web UI/API server to stop.
 
+## Features
+
+- One-click Pinokio install/start/update/reset flow.
+- Two launch profiles: low-VRAM VoxCPM-0.5B and full VoxCPM2.
+- Combined Web UI and HTTP API on the same local server.
+- Built-in `/v1/audio/speech` API that returns WAV audio directly.
+- Web UI API helper that generates one-line `curl` and PowerShell commands from the current UI fields.
+- Prompt history for voice/control prompts and target text.
+- Saved voice library that copies reference audio into this launcher's local `data/voices` folder.
+- Local model cache with Hugging Face symlink fixes for Windows.
+- Optional Hugging Face token helper for faster and more reliable downloads.
+
+## Install With Pinokio
+
+Install from this GitHub repository:
+
+```text
+https://github.com/IAnMove/voxcpm2-pinokio-launcher
+```
+
+In Pinokio:
+
+1. Open Pinokio.
+2. Choose **Download from URL** or the equivalent GitHub/import option.
+3. Paste the repository URL above.
+4. Open the installed app and click **Install**.
+5. Start either the low-VRAM or VoxCPM2 profile.
+
+If the repository has the GitHub topic `pinokio`, it can also appear in Pinokio Community search after indexing.
+
 ## Use
 
 1. Click **Install**.
@@ -60,8 +90,12 @@ That keeps VoxCPM model downloads inside this launcher and avoids the Windows sy
 
 The launcher includes two selectable profiles. Both profiles launch through `start.js`; the menu passes the selected model as a parameter.
 
-- **Low VRAM:** `openbmb/VoxCPM-0.5B`, used by **Start Web UI + API**.
-- **VoxCPM2:** `openbmb/VoxCPM2`, used by the VoxCPM2 start option.
+| Launcher option | Model | Approx. VRAM | Best for | Reference-audio cloning |
+|---|---|---:|---|---|
+| **Start Web UI + API** | `openbmb/VoxCPM-0.5B` | ~5 GB | Lower VRAM GPUs, fast testing, voice design from text instructions | No |
+| **Start Web UI + API VoxCPM2** | `openbmb/VoxCPM2` | ~8 GB | Higher quality, multilingual generation, voice cloning | Yes |
+
+VRAM numbers are upstream estimates and can vary by GPU, driver, PyTorch version, text length, denoising, and concurrent requests.
 
 ## API
 
